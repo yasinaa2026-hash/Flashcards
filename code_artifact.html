@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق بطاقاتي التعليمية</title>
+    <!-- خط Cairo الجميل ومجموعة أيقونات Lucide -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة Tailwind CSS للتصميم العصري والسريع -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- مكتبة Lucide للأيقونات الرائعة -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* تأثيرات التقليب ثلاثي الأبعاد للبطاقة */
+        .perspective {
+            perspective: 1000px;
+        }
+        .preserve-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans text-slate-800 p-4 md:p-8 flex flex-col items-center">
+
+    <!-- الترويسة الرأسية -->
+    <div class="flex items-center gap-3 mb-8">
+        <i data-lucide="book-open" class="text-blue-600 w-8 h-8"></i>
+        <h1 class="text-3xl font-extrabold text-slate-800">بطاقاتي التعليمية</h1>
+    </div>
+
+    <!-- نموذج إضافة بطاقة جديدة -->
+    <form id="addCardForm" class="w-full max-w-lg bg-white p-6 rounded-2xl shadow-sm border border-slate-100 mb-8">
+        <h2 class="text-lg font-semibold text-slate-700 mb-4 flex items-center gap-2">
+            <i data-lucide="plus-circle" class="text-blue-500 w-5 h-5"></i> أضف بطاقة جديدة
+        </h2>
+        <div class="flex flex-col gap-3">
+            <input
+                id="newFront"
+                type="text"
+                placeholder="اكتب السؤال هنا (الوجه الأمامي)..."
+                required
+                class="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-400 focus:outline-none transition-all text-sm"
+            />
+            <input
+                id="newBack"
+                type="text"
+                placeholder="اكتب الإجابة هنا (الوجه الخلفي)..."
+                required
+                class="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-400 focus:outline-none transition-all text-sm"
+            />
+            <button 
+                type="submit" 
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-xl font-medium transition-colors mt-2 text-sm flex items-center justify-center gap-2"
+            >
+                <i data-lucide="plus" class="w-4 h-4"></i> إضافة إلى المجموعة
+            </button>
+        </div>
+    </form>
+
+    <!-- منطقة عرض وتفاعل البطاقات -->
+    <div id="cardsSection" class="w-full max-w-lg flex flex-col items-center hidden">
+        <!-- عداد البطاقات المتبقية -->
+        <div id="cardCounter" class="mb-4 text-slate-500 font-bold bg-white px-4 py-1.5 rounded-full shadow-sm border border-slate-100 text-sm">
+            البطاقة 1 من 3
+        </div>
+
+        <!-- البطاقة ثلاثية الأبعاد القابلة للتقليب -->
+        <div id="cardContainer" class="w-full h-72 perspective cursor-pointer">
+            <div id="cardInner" class="w-full h-full relative preserve-3d">
+                
+                <!-- الوجه الأمامي (السؤال) -->
+                <div class="absolute inset-0 w-full h-full bg-white rounded-3xl shadow-md border-2 border-blue-50 flex flex-col justify-between p-8 text-center backface-hidden">
+                    <div class="flex justify-between items-center w-full">
+                        <span class="text-xs font-bold px-3 py-1 bg-blue-100 text-blue-700 rounded-full">السؤال</span>
+                        <i data-lucide="help-circle" class="text-blue-400 w-5 h-5"></i>
+                    </div>
+                    
+                    <h3 id="frontText" class="text-2xl md:text-3xl font-bold text-slate-800 leading-snug">
+                        جاري التحميل...
+                    </h3>
+                    
+                    <p class="text-xs text-slate-400 flex items-center justify-center gap-1">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> اضغط على البطاقة لقلبها ورؤية الإجابة
+                    </p>
+                </div>
+
+                <!-- الوجه الخلفي (الإجابة) -->
+                <div class="absolute inset-0 w-full h-full bg-green-50/50 rounded-3xl shadow-md border-2 border-green-100 flex flex-col justify-between p-8 text-center backface-hidden rotate-y-180">
+                    <div class="flex justify-between items-center w-full">
+                        <span class="text-xs font-bold px-3 py-1 bg-green-100 text-green-700 rounded-full">الإجابة</span>
+                        <i data-lucide="check-circle" class="text-green-500 w-5 h-5"></i>
+                    </div>
+                    
+                    <h3 id="backText" class="text-2xl md:text-3xl font-bold text-slate-800 leading-snug">
+                        جاري التحميل...
+                    </h3>
+                    
+                    <p class="text-xs text-slate-400 flex items-center justify-center gap-1">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> اضغط للعودة إلى السؤال
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- أزرار التحكم والاتصال -->
+        <div class="flex items-center justify-between w-full mt-6 gap-3">
+            <button 
+                id="nextBtn" 
+                class="px-6 py-3 bg-white text-slate-700 rounded-xl shadow-sm border border-slate-100 hover:bg-slate-50 flex-1 flex justify-center items-center gap-2 font-semibold transition-colors text-sm"
+            >
+                التالي <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+
+            <button 
+                id="deleteBtn" 
+                class="p-3 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-colors shadow-sm" 
+                title="حذف هذه البطاقة"
+            >
+                <i data-lucide="trash-2" class="w-5 h-5"></i>
+            </button>
+
+            <button 
+                id="prevBtn" 
+                class="px-6 py-3 bg-white text-slate-700 rounded-xl shadow-sm border border-slate-100 hover:bg-slate-50 flex-1 flex justify-center items-center gap-2 font-semibold transition-colors text-sm"
+            >
+                <i data-lucide="chevron-right" class="w-4 h-4"></i> السابق
+            </button>
+        </div>
+    </div>
+
+    <!-- رسالة عند فراغ البطاقات -->
+    <div id="emptySection" class="w-full max-w-lg bg-white p-10 rounded-2xl shadow-sm border border-slate-100 text-center flex flex-col items-center gap-4 hidden">
+        <div class="p-4 bg-slate-100 rounded-full text-slate-400">
+            <i data-lucide="book-open" class="w-10 h-10"></i>
+        </div>
+        <div>
+            <h3 class="text-xl font-bold text-slate-700 mb-2">أحسنت العمل!</h3>
+            <p class="text-slate-500 text-sm">لقد انتهيت من جميع البطاقات الحالية أو قمت بحذفها. أضف بطاقات جديدة في النموذج أعلاه لتستأنف المراجعة.</p>
+        </div>
+    </div>
+
+    <!-- جافا سكريبت للتحكم بالبطاقات وتفاعلها -->
+    <script>
+        // البطاقات المبدئية
+        let cards = [
+            { id: 1, front: "ما هي عاصمة اليابان؟", back: "طوكيو" },
+            { id: 2, front: "كم عدد كواكب المجموعة الشمسية؟", back: "8 كواكب" },
+            { id: 3, front: "ما هو العنصر الكيميائي الذي رمزه O؟", back: "الأكسجين (Oxygen)" }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        // عناصر واجهة المستخدم من الصفحة
+        const cardContainer = document.getElementById('cardContainer');
+        const cardInner = document.getElementById('cardInner');
+        const frontText = document.getElementById('frontText');
+        const backText = document.getElementById('backText');
+        const cardCounter = document.getElementById('cardCounter');
+        
+        const cardsSection = document.getElementById('cardsSection');
+        const emptySection = document.getElementById('emptySection');
+        
+        const addCardForm = document.getElementById('addCardForm');
+        const newFrontInput = document.getElementById('newFront');
+        const newBackInput = document.getElementById('newBack');
+
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const deleteBtn = document.getElementById('deleteBtn');
+
+        // وظيفة تحديث عرض الواجهة بالكامل
+        function updateUI() {
+            if (cards.length > 0) {
+                cardsSection.classList.remove('hidden');
+                emptySection.classList.add('hidden');
+
+                // تعيين محتويات البطاقة الحالية
+                frontText.textContent = cards[currentIndex].front;
+                backText.textContent = cards[currentIndex].back;
+
+                // تحديث العداد
+                cardCounter.textContent = `البطاقة ${currentIndex + 1} من ${cards.length}`;
+
+                // التأكد من استعادة اتجاه البطاقة للامام عند تغييرها
+                if (isFlipped) {
+                    isFlipped = false;
+                    cardInner.classList.remove('rotate-y-180');
+                }
+            } else {
+                cardsSection.classList.add('hidden');
+                emptySection.classList.remove('hidden');
+            }
+        }
+
+        // تفاعل قلب البطاقة بالضغط عليها
+        cardContainer.addEventListener('click', () => {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                cardInner.classList.add('rotate-y-180');
+            } else {
+                cardInner.classList.remove('rotate-y-180');
+            }
+        });
+
+        // زر الانتقال للبطاقة التالية
+        nextBtn.addEventListener('click', () => {
+            currentIndex = (currentIndex + 1) % cards.length;
+            updateUI();
+        });
+
+        // زر الانتقال للبطاقة السابقة
+        prevBtn.addEventListener('click', () => {
+            currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+            updateUI();
+        });
+
+        // زر حذف البطاقة الحالية
+        deleteBtn.addEventListener('click', () => {
+            cards.splice(currentIndex, 1);
+            if (currentIndex >= cards.length) {
+                currentIndex = Math.max(0, cards.length - 1);
+            }
+            updateUI();
+        });
+
+        // إضافة بطاقة جديدة من النموذج
+        addCardForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const frontValue = newFrontInput.value.trim();
+            const backValue = newBackInput.value.trim();
+
+            if (frontValue && backValue) {
+                const newCard = {
+                    id: Date.now(),
+                    front: frontValue,
+                    back: backValue
+                };
+                
+                cards.push(newCard);
+                
+                // تصفير الخانات بعد الإضافة
+                newFrontInput.value = '';
+                newBackInput.value = '';
+
+                // إذا كنا في حالة الفراغ، نوجه المؤشر للبطاقة الجديدة فوراً
+                if (cards.length === 1) {
+                    currentIndex = 0;
+                }
+                
+                updateUI();
+            }
+        });
+
+        // تشغيل التهيئة المبدئية عند فتح الصفحة
+        window.onload = () => {
+            lucide.createIcons();
+            updateUI();
+        };
+    </script>
+</body>
+</html>
